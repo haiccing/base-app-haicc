@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-app-haicc",
-  "content": "791965c7ac808e816ac017779344240846a5eaf4ca17e8313064b1f8efa4dafc",
+  "content": "4762bf638be76a20f450ac6aaae60191da8d274fe6bec717bf3b0e2c43d6cb9f",
   "bare": "v1.36.0",
-  "date": "2026-11-28T08:35:21.154Z",
+  "date": "2026-11-28T21:11:25.318Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -118,8 +118,8 @@
         "total": 31
       },
       "asserts": {
-        "passed": 324,
-        "total": 324
+        "passed": 321,
+        "total": 321
       },
       "failures": []
     },
@@ -300,8 +300,8 @@
         "total": 28
       },
       "asserts": {
-        "passed": 98,
-        "total": 98
+        "passed": 101,
+        "total": 101
       },
       "failures": []
     }
