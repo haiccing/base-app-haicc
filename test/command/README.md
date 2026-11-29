@@ -19,8 +19,9 @@ runtime would. No runtime is started.
 - **`haicc sources`**: the two lists read, the internal first, a line
   not read said; `unlink` from either; `https` and `no-https` gone; a
   download, with the lists as written after.
-- **A command's record, value by value**: the envelope addressed to the
-  root's inbox, around a request: its line as typed, who asks, its
+- **A command's record, value by value**: the envelope in the root's
+  inbox folder (`haicc/inbox`), its topic the plane's inbox
+  (`/haicc/inbox`), around a request: its line as typed, who asks, its
   answer back to the terminal; plain at the root, the `haicc` command elsewhere; a
   first word `/run`, passed on as typed.
 - **What is returned**: what it says printed, as it is; `--request`,
