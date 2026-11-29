@@ -8,7 +8,7 @@ import { join, dirname } from '../../modules/node_modules/bare-path/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
 import { spawn } from '../../modules/node_modules/bare-subprocess/index.js'
 import { CONFIG, USAGE } from '../../modules/pear-full-square/haicc-base-app/index.js'
-import { inboxOf, outboxOf, nameOf } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { inboxOf, outboxOf, nameOf, OUTBOX } from '../../modules/pear-full-square/mrepo-base-request/index.js'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const home = mkdtempSync(join(os.tmpdir(), 'app-haicc-'))
@@ -41,7 +41,7 @@ function answer (said) {
       if (offset === undefined) return
       clearInterval(t)
       const record = inboxOf(root).read(offset)
-      outboxOf(root).put(offset, { topic: '/outbox', key: null, offset, timestamp: '2026-11-14T00:00:00.000Z', headers: {}, value: said === null ? record.value : { ...record.value, returned: { status: said.status ?? 'done', message: said.message, attachments: [] } } })
+      outboxOf(root).put(offset, { topic: OUTBOX, key: null, offset, timestamp: '2026-11-14T00:00:00.000Z', headers: {}, value: said === null ? record.value : { ...record.value, returned: { status: said.status ?? 'done', message: said.message, attachments: [] } } })
       const text = readFileSync(outboxOf(root).fileOf(offset), 'utf8')
       resolve({ file: nameOf(offset), record, text })
     }, 20)
@@ -110,12 +110,12 @@ test('haicc sources: the two lists in its own folder, read and changed', async (
 })
 
 test('a command for the mrepos: its record in the root\'s inbox, value by value', async (t) => {
-  mkdirSync(join(root, 'inbox'), { recursive: true }); mkdirSync(join(root, 'outbox'))
+  mkdirSync(join(root, 'haicc', 'inbox'), { recursive: true }); mkdirSync(join(root, 'haicc', 'outbox'))
   let a = answer({ message: 'Deployed host.' })
   let r = asked('request', await haicc(['.', 'boot/deploy', 'host', 'haiccing/base-component-haicc']))
   let { file, record } = await a
   t.is(r.code, 0, r.err)
-  t.is(record.topic, `/${CONFIG.root.uri}/inbox`, 'a record addressed to the root mrepo\'s inbox: /local/boot/inbox')
+  t.is(record.topic, '/haicc/inbox', 'a record into the root mrepo\'s inbox, its topic the plane\'s inbox: /haicc/inbox')
   t.is(file, nameOf(record.offset), 'named by its offset')
   t.ok(/^\d{13}$/.test(file) && Math.abs(record.offset - Date.now()) < 60000, 'the offset: the milliseconds when it arrived')
   t.alike([record.key, record.headers], [null, {}], 'no key, its headers empty')

@@ -26,7 +26,7 @@ bare base-app-haicc.bundle /run <argument>...
   words. Go to this node
   position and execute the command that follows. It is asked as a
   request, its line as typed, dropped into the boot mrepo's inbox
-  folder; what is returned is printed: what it says, then what is
+  folder (`haicc/inbox`); what is returned is printed: what it says, then what is
   attached, a line each, content of one of AVRO's own types shown
   below its line; failed: on stderr, exit 1. `--request` before
   the URI prints the whole request, its record unpacked across lines;
@@ -48,20 +48,26 @@ bare base-app-haicc.bundle /run <argument>...
 
 ## Record
 
-What a command becomes, in the boot mrepo's inbox folder:
+What a command becomes, in the boot mrepo's inbox folder
+(`<work>/mrepos/boot/haicc/inbox/`), a record around a request, its
+topic the plane's inbox:
 
 ```
 {
-  "topic": "/local/boot/inbox",
-  "key": "f949ad01-34db-4dd9-a5bc-bf438a21028c",
+  "topic": "/haicc/inbox",
+  "key": null,
+  "offset": 1795400000001,
   "timestamp": "2026-11-14T02:02:29.120Z",
   "headers": {},
   "value": {
-    "topic": "/haicc/terminal",
-    "key": "f949ad01-34db-4dd9-a5bc-bf438a21028c",
-    "timestamp": "2026-11-14T02:02:29.120Z",
-    "headers": {},
-    "value": ["haicc","host","service/start"]
+    "command": "haicc host service/start",
+    "from": "terminal",
+    "to": "local/boot",
+    "reply": "/haicc/terminal",
+    "origin": null,
+    "form": null,
+    "processing": { "log": [], "metrics": null, "changed": [], "waiting": null, "sent": null, "continuation": null },
+    "returned": null
   }
 }
 ```
