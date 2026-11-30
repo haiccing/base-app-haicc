@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-app-haicc",
-  "content": "e4f074d448d60481b8ce51933e911c19742a0a39107f6263b53776703c61fec5",
+  "content": "b242f33273c1dad1ee69b80bd159fec818d987c12385f56614c147d5236f28a1",
   "bare": "v1.36.0",
-  "date": "2026-11-29T10:36:40.813Z",
+  "date": "2026-11-29T23:57:27.281Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -92,8 +92,8 @@
         "total": 9
       },
       "asserts": {
-        "passed": 65,
-        "total": 65
+        "passed": 67,
+        "total": 67
       },
       "failures": []
     },
@@ -114,12 +114,12 @@
       "unit": "/test/modules/pear-full-square/mrepo-base-request",
       "ok": true,
       "tests": {
-        "passed": 36,
-        "total": 36
+        "passed": 37,
+        "total": 37
       },
       "asserts": {
-        "passed": 343,
-        "total": 343
+        "passed": 355,
+        "total": 355
       },
       "failures": []
     },

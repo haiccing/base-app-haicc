@@ -64,9 +64,11 @@ topic the plane's inbox:
     "from": "terminal",
     "to": "local/boot",
     "reply": "/haicc/terminal",
-    "origin": null,
+    "number": null,
+    "parent": null,
+    "sent": null,
     "form": null,
-    "processing": { "log": [], "metrics": null, "changed": [], "waiting": null, "sent": null, "continuation": null },
+    "processing": { "log": [], "metrics": null, "changed": [], "waiting": null, "continuation": null },
     "returned": null
   }
 }
