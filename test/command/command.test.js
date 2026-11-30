@@ -118,7 +118,7 @@ test('a command for the mrepos: its record in the root\'s inbox, value by value'
   t.is(record.topic, '/haicc/inbox', 'a record into the root mrepo\'s inbox, its topic the plane\'s inbox: /haicc/inbox')
   t.is(file, nameOf(record.offset), 'named by its offset')
   t.ok(/^\d{13}$/.test(file) && Math.abs(record.offset - Date.now()) < 60000, 'the offset: the milliseconds when it arrived')
-  t.alike([record.key, record.headers], [null, {}], 'no key, its headers empty')
+  t.alike([record.key, record.headers], [null, { valueType: 'haiccing/base-package-runtime/request' }], 'no key, its headers naming its value\'s type, the request')
   t.alike([record.value.command, record.value.from, record.value.to, record.value.reply, record.value.form, record.value.returned], ['boot/deploy host haiccing/base-component-haicc', 'terminal', CONFIG.root.uri, '/haicc/terminal', null, null], 'its value a request: at the root the command plain, its line as typed; who asks, the mrepo it is for, its answer back to the terminal')
 
   a = answer({ message: 'Done.' })

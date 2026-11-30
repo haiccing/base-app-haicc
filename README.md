@@ -58,7 +58,7 @@ topic the plane's inbox:
   "key": null,
   "offset": 1795400000001,
   "timestamp": "2026-11-14T02:02:29.120Z",
-  "headers": {},
+  "headers": { "valueType": "haiccing/base-package-runtime/request" },
   "value": {
     "command": "haicc host service/start",
     "from": "terminal",
