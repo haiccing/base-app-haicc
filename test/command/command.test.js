@@ -8,7 +8,8 @@ import { join, dirname } from '../../modules/node_modules/bare-path/index.js'
 import { fileURLToPath } from '../../modules/node_modules/bare-url/index.js'
 import { spawn } from '../../modules/node_modules/bare-subprocess/index.js'
 import { CONFIG, USAGE } from '../../modules/pear-full-square/haicc-base-app/index.js'
-import { inboxOf, outboxOf, nameOf, OUTBOX } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { inboxOf, outboxOf, OUTBOX } from '../../modules/pear-full-square/mrepo-base-request/index.js'
+import { nameOf } from '../../modules/pear-full-square/mycelium-topic-folder/index.js'
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const home = mkdtempSync(join(os.tmpdir(), 'app-haicc-'))
@@ -187,7 +188,7 @@ test('boot/teardown: what boot/deploy put in place removed by name, the packages
   writeFileSync(join(work, 'scripts', 'haiccing', 'base-component-haicc', 'cluster.haicc'), 'crud/read .\n')
   writeFileSync(join(work, 'scripts', 'mine.haicc'), 'crud/read .\n')
   let r = asked('boot/teardown', await haicc(['boot/teardown']))
-  t.alike([r.code, r.out, r.err], [0, `Torn down the install at ${work}: 0 runtimes stopped, 0 containers removed; its mrepos, its package store and its packages' scripts removed, yours kept.\n`, ''], 'said: the install torn down, no runtime was running')
+  t.alike([r.code, r.out, r.err], [0, `Torn down the install at ${work}: 0 runtimes stopped; its mrepos, its package store and its packages' scripts removed, yours kept.\n`, ''], 'said: the install torn down, no runtime was running')
   t.alike(readdirSync(work).sort(), ['kept', 'scripts'], 'the mrepos, the package store and the setting removed; nothing else')
   t.alike(readdirSync(join(work, 'scripts')), ['mine.haicc'], 'the packages\' scripts removed, the user\'s kept')
   t.ok(existsSync(join(home, 'sources.list')), 'the sources list kept')

@@ -13,5 +13,5 @@ The script, [steps.haicc](steps.haicc): each line as typed after `haicc`, what i
 ## Notes
 
 - **`log`**: `info` (without it), `verbose`, `debug`. **`layer`**:
-  `main` without it. **`container`**: on a deploy, the child on its own
-  haicc install in a Docker container.
+  `main` without it. `help`, `feedback` and `container` come back with
+  the help, haici and container packages, when they are brought over.
