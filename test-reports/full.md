@@ -1,6 +1,6 @@
 # Test report: haiccing/base-app-haicc
 
-The package passed its `full` set: all 23 units, 395 of 395 tests and 2639 of 2639 asserts.
+The package passed its `full` set: all 23 units, 399 of 399 tests and 2672 of 2672 asserts.
 
 | | |
 |---|---|
@@ -8,11 +8,11 @@ The package passed its `full` set: all 23 units, 395 of 395 tests and 2639 of 26
 | Set | `full` |
 | Result | passed |
 | Units | 23 of 23 passed |
-| Tests | 395 of 395 passed |
-| Asserts | 2639 of 2639 passed |
-| Run | 2026-11-29 23:57 UTC |
+| Tests | 399 of 399 passed |
+| Asserts | 2672 of 2672 passed |
+| Run | 2026-11-30 09:31 UTC |
 | Bare | v1.36.0 |
-| Content | `b242f33273c1dad1ee69b80bd159fec818d987c12385f56614c147d5236f28a1` |
+| Content | `b3c05db1e77ee356a648ad6c5df40f28801c99aaaca20f3583cba32f80479534` |
 
 ## Units
 
@@ -26,10 +26,10 @@ The package passed its `full` set: all 23 units, 395 of 395 tests and 2639 of 26
 | `/test/modules/pear-full-square/haicc-base-app` | passed | 19 of 19 | 187 of 187 |
 | `/test/modules/pear-full-square/mrepo-base-execute` | passed | 9 of 9 | 67 of 67 |
 | `/test/modules/pear-full-square/mrepo-base-info` | passed | 11 of 11 | 92 of 92 |
-| `/test/modules/pear-full-square/mrepo-base-request` | passed | 37 of 37 | 355 of 355 |
-| `/test/modules/pear-full-square/mrepo-base-runtime` | passed | 11 of 11 | 65 of 65 |
-| `/test/modules/pear-full-square/mrepo-base-xpath` | passed | 9 of 9 | 98 of 98 |
-| `/test/modules/pear-full-square/mycelium-avro` | passed | 9 of 9 | 73 of 73 |
+| `/test/modules/pear-full-square/mrepo-base-request` | passed | 38 of 38 | 369 of 369 |
+| `/test/modules/pear-full-square/mrepo-base-runtime` | passed | 12 of 12 | 67 of 67 |
+| `/test/modules/pear-full-square/mrepo-base-xpath` | passed | 9 of 9 | 97 of 97 |
+| `/test/modules/pear-full-square/mycelium-avro` | passed | 11 of 11 | 86 of 86 |
 | `/test/modules/pear-full-square/mycelium-container-document` | passed | 6 of 6 | 42 of 42 |
 | `/test/modules/pear-full-square/mycelium-git` | passed | 144 of 144 | 804 of 804 |
 | `/test/modules/pear-full-square/mycelium-uri` | passed | 22 of 22 | 217 of 217 |
@@ -40,6 +40,6 @@ The package passed its `full` set: all 23 units, 395 of 395 tests and 2639 of 26
 | `/test/modules/pear-full-square/p2p-mrepo` | passed | 34 of 34 | 176 of 176 |
 | `/test/modules/pear-full-square/p2p-replicate` | passed | 1 of 1 | 10 of 10 |
 | `/test/modules/pear-full-square/p2p-store` | passed | 5 of 5 | 20 of 20 |
-| `/test/modules/pear-full-square/pkgm-base-check` | passed | 28 of 28 | 101 of 101 |
+| `/test/modules/pear-full-square/pkgm-base-check` | passed | 28 of 28 | 106 of 106 |
 
 Written by the package's pre-release from `full.json`, beside it. The content is the hash of the bundle that was tested, its test reports left out.
