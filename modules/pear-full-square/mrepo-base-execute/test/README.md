@@ -13,3 +13,7 @@ The tests of mrepo-base-execute, a section per file, each test by its name.
 - a type its value needs and the mrepo does not hold: requested first (ctx.requestTypes), then written by it, in the pass and in a job; none asked when held or for a wrapper passed on; its failure fails the request
 - attached: a value written as the wrapper, its content the value's bytes; handed to an action as a value; one that cannot be written fails the request whole
 - executed: a request returned elsewhere handed over as execute hands one; failed: a runtime's error in the request executing
+- exec.xpath: a URI resolved by the runtime's XPath, its XPathRequest; each completed as its request ends, a record of the xpath log
+- exec.xpath: a flat topic by its variant, the latest first; its slices as the request's batch flag says, its type's without it
+- exec.xpath: none kept where there is no folder for it, or no checkpoint (git storage)
+- exec.xpath: kept before the request's own record, failed and waiting too; one that cannot be written said in its log, the request as it was
