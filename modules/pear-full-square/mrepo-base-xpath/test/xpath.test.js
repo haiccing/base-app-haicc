@@ -1,7 +1,7 @@
 // A URI resolved on a context written here: its files by path, read as a
 // repository's tree would be.
 import test from 'brittle'
-import { query as result, NODE, shortcutOf, shortcutsAt, linkOf, linked, links, relink, swarmOf, namespaceOf, uriOf, SHORTCUTS, LINKS, LINK_INDEX_TYPE, MAIN } from '../index.js'
+import { query as result, linkOf, linksOf, mountedAt, relinked, swarmOf, namespaceOf, uriOf, SHORTCUTS, LINKS, LINK_TYPE, LINK_INDEX_TYPE, MAIN } from '../index.js'
 
 // (an execution context standing in: the tree, a node its path here; a
 // file that may not be there; the log, kept; a step run as it is)
@@ -29,45 +29,57 @@ const query = async (exec, uri, opts) => { const r = await result(exec, uri, opt
 const STREAM = 'haiccing/base-package-runtime/request/stream/record'
 const files = () => ({
   'main/.layer.json': {},
-  'main/.node.json': { name: 'boot' },
-  'main/swarms/.node.json': {},
-  'main/swarms/swarm-1/.node.json': { name: 'sam', size: 3, state: 'started', owner: { name: 'ann', publicKey: 'k1' } },
-  'main/swarms/swarm-1/nodes/.node.json': {},
-  'main/swarms/swarm-1/nodes/peer-1/.node.json': { state: 'started' },
-  'main/swarms/swarm-2/.node.json': { name: 'tom', size: 1, state: 'stopped' },
+  'main/swarms/.keep': '',
+  'main/swarms/swarm-1/.keep': '',
+  'main/swarms/swarm-1/nodes/.keep': '',
+  'main/swarms/swarm-1/nodes/peer-1/.keep': '',
+  'main/swarms/swarm-2/.keep': '',
+  'main/keys/k.json': { owner: { name: 'ann', publicKey: 'k1' } },
   'main/swarms/notes/readme': 'a text',
-  'main/host/.node.json': {},
-  'main/host/.shortcuts.json': [{ mrepo: 'local/host', link: 'k-host' }, { mrepo: 'swarm-2/peer-9' }],
+  'main/host/.keep': '',
+  'avro/variants/main/host.json': { type: 'haiccing/base-package-runtime/link' },
+  'avro/shortcuts/main/host.json': { mrepo: 'local/host' },
+  'main/peer/.keep': '',
+  'avro/variants/main/peer.json': { type: 'haiccing/base-package-runtime/link' },
+  'avro/shortcuts/main/peer.json': { mrepo: 'swarm-1/peer' },
+  'main/old/.keep': '',
+  'main/old/.shortcuts.json': [{ mrepo: 'local/old', link: 'k-old' }],
+  'avro/shortcuts/main/empty.json': { mrepo: 'local/empty' },
   'links/1795312345600.json': { topic: '/links', key: null, offset: 1795312345600, timestamp: '2026-11-30T00:00:00.000Z', headers: { valueType: 'haiccing/base-package-runtime/link-index' }, value: { links: [{ mount: 'avro/registry/link', uri: 'local/avro-registry' }] } },
-  'links/1795312345678.json': { topic: '/links', key: null, offset: 1795312345678, timestamp: '2026-11-30T00:00:00.000Z', headers: { valueType: 'haiccing/base-package-runtime/link-index' }, value: { links: [{ mount: 'avro/registry/link', uri: 'local/avro-registry', key: 'k-registry' }, { mount: 'main/host', key: 'k-host', uri: 'local/host', at: 'host', how: 'deployed', folder: '../local/host', package: 'haiccing/x' }] } },
-  'main/records/.node.json': {},
-  'main/records/local/.node.json': {},
-  'main/records/local/host/.node.json': { key: 'k-host', uri: 'local/host', at: 'host', how: 'deployed', folder: '../local/host', package: 'haiccing/x' },
-  'main/empty/.node.json': {},
-  'main/empty/.shortcuts.json': [],
+  'links/1795312345678.json': { topic: '/links', key: null, offset: 1795312345678, timestamp: '2026-11-30T00:00:00.000Z', headers: { valueType: 'haiccing/base-package-runtime/link-index' }, value: { links: [{ mount: 'avro/registry/link', uri: 'local/avro-registry' }, { mount: 'main/host', uri: 'local/host', at: 'host', how: 'deployed', folder: '../local/host', package: 'haiccing/x' }] } },
+  'main/records/.keep': '',
+  'main/records/local/.keep': '',
+  'main/records/local/host/.keep': '',
+  'main/empty/.keep': '',
   'runtime/service.json': { state: 'started' },
   'request/done/r1.json': { key: 'r1', value: { uri: 'main/host' } }
 })
 const at = r => r.found.map(f => [f.at, f.kind])
-const HOST = { at: 'host', mrepo: 'local/host', link: 'k-host', folder: '../local/host', dir: '/work/mrepos/local/host' }
+const HOST = { at: 'host', mrepo: 'local/host', folder: '../local/host', dir: '/work/mrepos/local/host' }
 
 test('query: what a URI selects, each a reference with what it is', async (t) => {
   const exec = context(files())
   t.alike(at(await query(exec, ['main', '.'])), [['.', 'node']], 'main, the root position: the layer is a node')
-  t.alike(at(await query(exec, ['main', 'swarms/swarm-1'])), [['swarms/swarm-1', 'node']], 'a node: a folder holding its document')
-  t.alike(at(await query(exec, ['main', 'swarms/*'])), [['swarms/notes', 'folder'], ['swarms/swarm-1', 'node'], ['swarms/swarm-2', 'node']], 'a folder without a document is none; what is hidden is not selected')
-  t.alike(at(await query(exec, ['main', '*'])), [['empty', 'node'], ['host', 'node'], ['records', 'node'], ['swarms', 'node']], 'the layer\'s own config, .layer.json at its root, is no child of it: hidden by its name')
-  t.alike(at(await query(exec, ['main', 'swarms', 'swarm-1', '.'])), [['swarms/swarm-1', 'node']], 'written at a position: the segments together')
+  t.alike(at(await query(exec, ['main', 'swarms/swarm-1'])), [['swarms/swarm-1', 'folder']], 'a position with no structure: a folder')
+  t.alike(at(await query(exec, ['main', 'swarms/*'])), [['swarms/notes', 'folder'], ['swarms/swarm-1', 'folder'], ['swarms/swarm-2', 'folder']], 'folders; what is hidden is not selected')
+  t.alike(at(await query(exec, ['main', '*'])), [['empty', 'folder'], ['host', 'node'], ['keys', 'folder'], ['old', 'folder'], ['peer', 'node'], ['records', 'folder'], ['swarms', 'folder']], 'a node by its variant (the links), a folder otherwise; the layer\'s own config, .layer.json at its root, is no child of it: hidden by its name')
+  t.alike(at(await query(exec, ['main', 'swarms', 'swarm-1', '.'])), [['swarms/swarm-1', 'folder']], 'written at a position: the segments together')
   t.alike(at(await query(exec, ['main', 'nowhere/x'])), [], 'nothing there: nothing')
   t.alike(await query(exec, ['help', 'x']), { layer: 'help', found: [], stopped: [], nodeset: { logical: { query: 'x', mode: 'physical', layer: 'help' }, physical: { type: 'tree' }, fixed: null, reached: null, done: true, last: null } }, 'no such layer: nothing, an XPathRequest with nothing in it')
   const r = await query(exec, ['main', 'swarms/swarm-1'])
   t.alike([r.layer, r.found[0].node, r.stopped], ['main', { type: 'tree', p: 'main/swarms/swarm-1' }, []], 'the node as the tree gave it')
-  t.alike((await query(exec, ['main', 'swarms/swarm-1/owner/name'])).found, [{ at: 'swarms/swarm-1/owner/name', kind: 'value', value: 'ann' }], 'inside a node\'s document: a value')
+  // a node by its structure: a variant at its position, its folder kept by .keep
+  const SWARM = 'haiccing/base-package-swarm/swarm'
+  const kinded = context({ ...files(), 'main/teams/.keep': '', 'main/teams/blue/.keep': '', 'avro/variants/main/teams/blue.json': { type: SWARM } })
+  t.alike((await query(kinded, ['main', 'teams/*'])).found.map(f => [f.at, f.kind, f.variant]), [['teams/blue', 'node', SWARM]], 'a folder with a variant: a node, its variant on its reference (structure, in the avro layer)')
+  t.alike(at(await query(kinded, ['main', 'teams'])), [['teams', 'folder']], 'a folder holding only .keep: a plain position, a folder; .keep hidden')
+  t.alike(((r1) => [r1.kind, r1.variant])((await query(kinded, ['main', 'swarms/swarm-1'])).found[0]), ['folder', undefined], 'no variant there: none on its reference, a folder (a node\'s document retired)')
+  t.alike((await query(exec, ['main', 'keys/k.json/owner/name'])).found, [{ at: 'keys/k.json/owner/name', kind: 'value', value: 'ann' }], 'inside a file\'s document: a value')
   t.alike(at(await query(exec, ['runtime/service.json'])), [['service.json', 'file']], 'the mrepo\'s own: the layer first; a file')
   t.alike((await query(exec, ['request/done/r1.json/value/uri'])).found, [{ at: 'done/r1.json/value/uri', kind: 'value', value: 'main/host' }], 'a file that is a document goes on below it')
-  t.alike((await query(exec, ['main', 'swarms/swarm-1/owner/public-key'])).found, [{ at: 'swarms/swarm-1/owner/public-key', kind: 'value', value: 'k1' }], 'a data name in its URI form: publicKey is public-key')
-  t.alike(at(await query(exec, ['main', "swarms/*[owner/public-key='k1']"])), [['swarms/swarm-1', 'node']], 'in a filter too')
-  await t.exception(query(exec, ['main', "swarms/*[owner/publicKey='k1']"]), /bad filter .*'K': a name in a filter is written as in a URI/, 'as it is stored: no valid URI, refused by the URI\'s own validation')
+  t.alike((await query(exec, ['main', 'keys/k.json/owner/public-key'])).found, [{ at: 'keys/k.json/owner/public-key', kind: 'value', value: 'k1' }], 'a data name in its URI form: publicKey is public-key')
+  t.alike(at(await query(exec, ['main', "keys/*[owner/public-key='k1']"])), [['keys/k.json', 'file']], 'in a filter too')
+  await t.exception(query(exec, ['main', "keys/*[owner/publicKey='k1']"]), /bad filter .*'K': a name in a filter is written as in a URI/, 'as it is stored: no valid URI, refused by the URI\'s own validation')
   t.alike((await query(exec, ['main', 'swarms/*[2]'])).found.map(f => f.at), ['swarms/swarm-1'], 'a position: in the tree\'s order')
   await t.exception(query(exec, ['.']), /not a node: \. \(the mrepo itself; a layer first: main\)/)
   await t.exception(query(exec, ["main[x='1']"]), /not a layer: main\[x='1'\]/)
@@ -76,59 +88,57 @@ test('query: what a URI selects, each a reference with what it is', async (t) =>
   await t.exception(query(exec, ['main', 'swarms/*[count(*)>1]']), /not a function of this phase: count/, 'what the engine refuses')
 })
 
-test('query: filters read the documents', async (t) => {
+test('query: filters read the files, each its own document (a folder has none: a node\'s data is its topic\'s records)', async (t) => {
   const exec = context(files())
-  t.alike(at(await query(exec, ['main', "swarms/*[state='started']"])), [['swarms/swarm-1', 'node']])
-  t.alike(at(await query(exec, ['main', "swarms/*[size<2 or owner/name='ann']/nodes/*"])), [['swarms/swarm-1/nodes/peer-1', 'node']])
   t.alike(at(await query(exec, ['main', "swarms/*[readme='a text']"])), [['swarms/notes', 'folder']], 'a file that is a text: its value')
-  t.alike(at(await query(exec, ['main', "[name='boot']/swarms"])), [['swarms', 'node']], 'a filter in front: the layer itself filtered')
+  t.alike(at(await query(exec, ['main', "keys/*[owner/name='ann' or owner/name='bob']"])), [['keys/k.json', 'file']], 'a file\'s document filtered')
   t.alike(at(await query(exec, ["request/done/*[value/uri='main/host']"])), [['done/r1.json', 'file']], 'records: each file its own document')
   t.alike(at(await query(exec, ['request', 'done/*'])), [['done/r1.json', 'file']], 'at another layer: its segments the same way')
-  const bad = context({ ...files(), 'main/swarms/swarm-2/.node.json': '{not json' })
-  await t.exception(query(bad, ['main', "swarms/*[state='started']"]), /not a document: main\/swarms\/swarm-2\/\.node\.json/)
 })
 
-test('query: a shortcut: found as one, and where the URI stops', async (t) => {
+test('query: a link, by its variant: found as one, and where the URI stops, in either reading', async (t) => {
   const exec = context(files())
-  t.alike((await query(exec, ['main', 'host'])).found, [{ at: 'host', kind: 'node', node: { type: 'tree', p: 'main/host' }, shortcut: HOST }], 'the shortcut itself: its first source, and where it leads on this machine, read from its link\'s record')
+  t.alike((await query(exec, ['main', 'host'])).found, [{ at: 'host', kind: 'node', node: { type: 'tree', p: 'main/host' }, variant: LINK_TYPE, shortcut: HOST }], 'the link itself: its shortcut, and where it leads on this machine, read from its link in the index at its mount')
+  t.alike((await query(context(files()), ['main', 'host/swarms/*'], { mode: 'logical' })).stopped, [{ at: 'host', rest: 'swarms/*', shortcut: HOST }], 'read logically: the same chunk end')
   t.alike(await query(exec, ['main', 'host/swarms/*']), { layer: 'main', found: [], stopped: [{ at: 'host', rest: 'swarms/*', shortcut: HOST }], nodeset: { logical: { query: 'host/swarms/*', mode: 'physical', layer: 'main' }, fixed: null, reached: 'end', physical: { type: 'tree' }, done: true, last: 'host/swarms/*' } }, 'a URI through it: stopped there, with what is left; its node set said: what was asked, how it was read')
   t.alike((await query(exec, ['main', "host[state='started']/x"])).stopped.map(s => s.rest), ["[state='started']/x"], 'a filter on it goes with it: its document is elsewhere')
   const all = await query(exec, ['main', '*/*'])
-  t.alike([at(all), all.stopped.map(s => [s.at, s.rest])], [[['records/local', 'node'], ['swarms/notes', 'folder'], ['swarms/swarm-1', 'node'], ['swarms/swarm-2', 'node']], [['host', '*']]], 'beside ordinary nodes: both said')
-  t.alike((await query(exec, ['main', 'empty'])).found.map(f => f.shortcut), [undefined], 'a list with no source: an ordinary node')
+  t.alike([at(all), all.stopped.map(s => [s.at, s.rest])], [[['keys/k.json', 'file'], ['records/local', 'folder'], ['swarms/notes', 'folder'], ['swarms/swarm-1', 'folder'], ['swarms/swarm-2', 'folder']], [['host', '*'], ['peer', '*']]], 'beside ordinary positions: both said')
+  t.alike((await query(exec, ['main', 'empty'])).found.map(f => f.shortcut), [undefined], 'a shortcut with no variant naming link: an ordinary node (the variant ends the chunk)')
+  t.alike((await query(exec, ['main', 'old/x'])).stopped, [], 'a hidden .shortcuts.json, the form of before: not read, an ordinary node')
+  t.alike((await query(context({ ...files(), 'runtime/far/.keep': '', 'avro/variants/runtime/far.json': { type: LINK_TYPE }, 'avro/shortcuts/runtime/far.json': { mrepo: 'local/far' } }), ['runtime', 'far/x'])).stopped, [], 'a link mounted outside main: no chunk end there (structure read for main only, a known issue)')
+  t.alike((await query(exec, ['main', 'peer'])).found[0].shortcut, { at: 'peer', mrepo: 'swarm-1/peer', folder: null, dir: null }, 'a link with no link in the index here: where it leads is not known')
   t.is((await query({ ...exec, runtime: undefined }, ['main', 'host'])).found[0].shortcut.dir, null, 'no folder in the context: none')
-  t.alike(await linkOf(exec, 'swarms/x', { mrepo: 'swarm-1/x' }), { at: 'swarms/x', mrepo: 'swarm-1/x', folder: null, dir: null }, 'a shortcut without a link here: where it leads is not known')
-  t.alike([(await linked(exec, 'k-host'))?.uri, await linked(exec, 'none'), await linked(exec, undefined), await linked(exec, 'k-registry')], ['local/host', null, null, null], 'linked: a link of the index\'s latest record, by its key, main\'s only; none: null')
-  t.alike((await query(exec, ['main', "records/local/*[how='deployed']"])).found.map(f => [f.at, f.kind]), [['records/local/host', 'node']], 'nodes by what their documents say, a path deep: queried as any')
-  t.alike([await shortcutsAt(exec, 'host'), await shortcutsAt(exec, 'swarms'), (await shortcutsAt(exec, 'empty')).length], [[{ mrepo: 'local/host', link: 'k-host' }, { mrepo: 'swarm-2/peer-9' }], [], 0], 'shortcutsAt: the sources recorded at a position, none: []')
+  t.alike(linkOf(exec, 'swarms/x', { mrepo: 'swarm-1/x' }, null), { at: 'swarms/x', mrepo: 'swarm-1/x', folder: null, dir: null }, 'linkOf: no link: where it leads is not known')
+  t.alike((await query(context(Object.fromEntries(Object.entries(files()).filter(([k]) => !k.startsWith('links/')))), ['main', 'host'])).found[0].shortcut.folder, null, 'no links layer: the link\'s folder none')
 })
 
-test('the links: one topic, the index, every link with its mount point; changed by an array of changes, each by its mount, the new record returned', async (t) => {
+test('the links: one topic, the index, every link with its mount point; pure on a record of it: a link by its mount, changed by an array of changes, the next record returned', async (t) => {
   const exec = context(files())
+  const latest = files()['links/1795312345678.json']
   t.is(LINKS, '/links', 'the links layer, one topic')
-  t.alike((await links(exec)).map(l => l.mount), ['avro/registry/link', 'main/host'], 'every link, from the latest record')
-  const rec = await relink(exec, [{ key: 'main/peer', value: { key: 'k-peer', uri: 'local/peer', at: 'peer' } }, { key: 'main/host', value: null }])
+  t.alike(linksOf(latest).map(l => l.mount), ['avro/registry/link', 'main/host'], 'every link of a record')
+  t.alike([mountedAt(latest, 'main/host')?.uri, mountedAt(latest, 'main/none'), mountedAt(null, 'main/host')], ['local/host', null, null], 'a link by its mount; none: null')
+  const rec = relinked(latest, [{ key: 'main/peer', value: { uri: 'local/peer', at: 'peer' } }, { key: 'main/host', value: null }])
   t.alike([rec.topic, rec.headers.valueType, rec.value.links.map(l => l.mount)], ['/links', LINK_INDEX_TYPE, ['avro/registry/link', 'main/peer']], 'one added at its mount, one removed by it; a record of the index type')
-  t.alike((await relink(exec, [{ key: 'main/host', value: { key: 'k-host', uri: 'local/host', at: 'host', runtime: { pid: 1 } } }])).value.links.find(l => l.mount === 'main/host').runtime, { pid: 1 }, 'one at a mount there already: replaced')
-  t.alike(await links(context({})), [], 'no index: none')
+  t.alike(relinked(latest, [{ key: 'main/host', value: { uri: 'local/host', at: 'host', runtime: { pid: 1 } } }]).value.links.find(l => l.mount === 'main/host').runtime, { pid: 1 }, 'one at a mount there already: replaced')
+  t.alike([linksOf(null), linksOf({ value: null })], [[], []], 'no index, a tombstone: none')
   t.alike((await query(exec, ['links', "*/value/links[uri='local/host']/at"])).found.map(f => f.value), ['host'], 'a query in the record form, for the mrepo\'s own lookups: over the topic\'s records (every one, not only the latest: a known issue)')
 })
 
 test('query: measured: its rounds through the context\'s step; a listing asked once', async (t) => {
   const exec = context(files())
-  await query(exec, ['main', "swarms/*[state='started']/nodes/*"])
+  await query(exec, ['main', "swarms/*[readme='a text']/*"])
   t.alike(exec.entries.map(e => e.event), ['query', 'segment', 'filter', 'segment', 'batch'], 'each round a step, an entry each')
-  t.ok(exec.entries[1].line.includes('in 1') && exec.entries[1].line.includes('out 3'), `a round's facts in its line: ${exec.entries[1].line}`)
-  t.is(exec.entries.at(-1).line, "logical swarms/*[state='started']/nodes/*, mode physical, type tree, from null, physical swarms/*[state='started']/nodes/*. Returned 1.", 'the node set\'s batch: the physical query that fetched it, a plain tree\'s the logical one')
-  t.is(exec.entries[0].line, "Query main/swarms/*[state='started']/nodes/*, read as it is stored.", 'the query, when its result is made: its URI, how it is read; what it fetches follows, as it is read')
-  t.alike(exec.asked.bytes.filter(p => p.endsWith(NODE)).sort(), ['main/swarms/swarm-1/.node.json', 'main/swarms/swarm-2/.node.json'], 'the documents of the nodes filtered, each once')
+  t.is(exec.entries.at(-1).line, "logical swarms/*[readme='a text']/*, mode physical, type tree, from null, physical swarms/*[readme='a text']/*. Returned 1.", 'the node set\'s batch: the physical query that fetched it, a plain tree\'s the logical one')
+  t.is(exec.entries[0].line, "Query main/swarms/*[readme='a text']/*, read as it is stored.", 'the query, when its result is made: its URI, how it is read; what it fetches follows, as it is read')
+  t.alike(exec.asked.bytes.filter(p => !p.startsWith('avro/') && !p.startsWith('links/')).sort(), ['main/swarms/notes/readme'], 'the one document the filter read, once')
   t.is(MAIN, 'main')
 })
 
-test('the paths: a shortcut\'s entry, a link\'s record, the unique URIs', (t) => {
-  t.is(shortcutOf('host'), 'main/host/.shortcuts.json', 'in main, beside the node\'s document, hidden')
-  t.is(SHORTCUTS, '.shortcuts.json')
-  t.is(shortcutOf('swarms/swarm-1/peer-1'), 'main/swarms/swarm-1/peer-1/.shortcuts.json')
+test('the paths: where shortcuts are registered, a link\'s type, the unique URIs', (t) => {
+  t.is(SHORTCUTS, '/avro/shortcuts', 'structure, in the avro layer')
+  t.is(LINK_TYPE, 'haiccing/base-package-runtime/link', 'the type a link\'s variant names')
   t.is(swarmOf('local/boot'), 'local')
   t.is(swarmOf('boot'), 'local', 'no swarm: local')
   t.is(uriOf('local/boot', 'host'), 'local/host', 'what the boot mrepo creates: local/<name>')
@@ -265,7 +275,7 @@ test('history: an XPathRequest\'s whole history, a topic\'s reading and a plain 
   t.alike(plain.complete(), p, 'completed once: its history the same after')
 })
 
-test('a flat topic by its variant: its records in its folder itself, the latest first; a field of each; no variant, a folder', async (t) => {
+test('a flat topic by its variant: its records in its folder itself, the latest first; a field of each; no variant, a folder; its folder absent, a topic with no record', async (t) => {
   const record = (offset, state) => ({ topic: '/runtime/service-state', offset, headers: { valueType: 'haiccing/base-package-service/service-state' }, value: { state } })
   const stored = {
     'runtime/.layer.json': { mode: 'atomic' },
@@ -294,4 +304,14 @@ test('a flat topic by its variant: its records in its folder itself, the latest 
   const index = await result(context(links), ['links', '*'], { mode: 'logical' })
   const [now] = await index.take(1)
   t.alike([now.at, (await now.content()).value.links, index.metadata().physical.type], ['*[@offset=1795400000002]', [{ uri: 'local/host' }], 'topic-folder'], 'a flat topic that is its layer: its latest first')
+  // a topic whose folder is not there yet, its variant laid: a topic with no record, not a plain tree
+  const laidOnly = { 'runtime/.layer.json': { mode: 'atomic' }, 'runtime/identity/1795400000001.json': { offset: 1795400000001, value: {} }, 'avro/variants/runtime/hooks.json': { type: 'haiccing/base-package-runtime/hooks/record' }, 'avro/variants/avro/registry/link.json': { type: 'haiccing/base-package-runtime/link/record' }, 'avro/.layer.json': { mode: 'atomic' } }
+  const hooks = await result(context(laidOnly), ['runtime', 'hooks/*'], { mode: 'logical' })
+  t.alike([hooks.metadata().logical.mode, hooks.metadata().physical.type, await hooks.all()], ['logical', 'topic-folder', []], 'its folder absent: a topic, nothing in it')
+  const deep = await result(context(laidOnly), ['avro', 'registry/link/*'], { mode: 'logical' })
+  t.alike([deep.metadata().logical.mode, await deep.all()], ['logical', []], 'two levels absent: a topic all the same')
+  const bare = await result(context(laidOnly), ['runtime', 'notes/*'], { mode: 'logical' })
+  t.alike([bare.metadata().logical.mode, await bare.all()], ['physical', []], 'no variant, no folder: a plain tree, nothing in it')
+  const noLayer = await result(context(laidOnly), ['protocols', '*'], { mode: 'logical' })
+  t.alike(await noLayer.all(), [], 'an absent layer: none')
 })

@@ -41,7 +41,8 @@ setting.
   (`/runtime/hooks`, below); `runtimeData` reads the service state's
   latest. The packages layer's, `MANIFEST` (`/packages/manifest`, a
   `package-manifest`, `MANIFEST_TYPE`, appended by the boot's `place`):
-  `manifestOf(reader)`, its latest value, what every reader of it reads. Their types are the runtime package's
+  `manifestOf(reader)`, its latest value, what every reader of it reads
+  (by what it is given, `readLatest`, below). Their types are the runtime package's
   (`haiccing/base-package-runtime`, `types/`: `record`, `request`): the
   record and the request are made here by code made for them, with no
   schema at runtime; that they are their types' is checked at build
@@ -198,17 +199,19 @@ setting.
   `FLAGS`: the flags there are, each its declaration (`flags/`): its
   kind, its scope, the values it takes (`log`: `info`, `verbose`,
   `debug`); `sorted(flags)`: those, and the others, each with why.
-  **Strict** (`problems(form, protocols)`): a flag that is none, or a
-  value its flag does not take: nothing of the command is run; at the
-  door the request is returned `failed`, `Not run: its flags.`, then
-  each reason a line, each a warning in its log too.
-  The flags there are now: `log`, `layer`, `physical`; `help` and
-  `feedback` (rewrites, to `help/annotate` and `haici/feedback`: the
-  command a rewrite flag is on made another request before the door;
-  `feedback` a tail, its text every word after it) and `container` (a
-  deploy into a container) come back with the help, haici and container
-  packages, when they are brought over, and the rewrite, the tail and
-  their checks with them.
+  **Strict** (`problems(form, protocols)`): a flag that is none, a
+  value its flag does not take, a rewrite on a command that is not the
+  last, a rewrite whose protocol is not here, more than one rewrite:
+  nothing of the command is run; at the door the request is returned
+  `failed`, `Not run: its flags.`, then each reason a line, each a
+  warning in its log too.
+  The flags there are now: `log`, `layer`, `physical`, `batch`, `help`
+  (a rewrite, `rewrites(flags)`: the command it is on made
+  `help/annotate` at the same URI before the door, which checks that
+  one; in `read`), `feedback` (a rewrite to `haici/feedback`, a tail,
+  its text every word after it: `split` reads it). `container` (a
+  deploy into a container) comes back with the container package, when
+  it is brought over.
 - **A request's URI is relative**: no leading slash, as written where
   its writer stands. `.` is the position itself, and so is none given;
   `./x` is `x`. A leading slash is refused.
@@ -284,10 +287,27 @@ setting.
 - **Checked** (`check`): its URI canonical; from outside, against the
   protocols the runtime loaded (`ctx.protocols`): the protocol loaded
   (one that is not, said with those that are), the action configured,
-  the URI one its config names (`matches`); and, as it executes, an
+  what its config asks for given (`missing`, the target first), the URI
+  one its config offers (`offers`: the URI behind the layer it stands at,
+  `uriAt`, a command that passes on in `main` only; one of its patterns,
+  `matches`; a target where the action needs one; the door's rule for a
+  URI, written once, help's `annotate` using it too); and, as it executes, an
   action that names its states in one of them. Nothing of activation:
   every protocol loaded can be requested, no gate for now
   (`base-docs-package`, `mrepo/protocols`, "Gate").
+- **A topic's latest, by what reads it** (`lib/latest.js`; `base-docs-xpath`,
+  "XPath everywhere, logically", "Where it holds"): `latestOf(exec,
+  topic)`, an action's read through `exec.xpath` (`<topic>/*`, the first
+  taken), none where the topic has no record or its layer is absent; a
+  position that is no topic refused, a latest that is no record (never
+  read as none, so `updateOf` never writes over what it could not read),
+  and a reader that is no execution (never read another way); `readLatest(reader, topic)`, a reader called
+  from both: `latestOf` where it is given an execution (it has `xpath`),
+  `mycelium-topic-folder`'s `latest` where it is given the runtime's (a
+  repository): `hookOf` and `manifestOf` read so; `updateOf(exec, topic,
+  valueType, field, changes)`, a document topic changed by an action,
+  `merged` on `latestOf`, the next record for the caller to write by its
+  path.
 - **Hooks** (`hookOf(reader, transition)`, `hookFileOf`, `hooksRecord`,
   `HOOKS`, `TRANSITIONS`, `lib/hooks.js`): the commands of a status
   transition, one record of the runtime layer's hooks topic
@@ -295,12 +315,19 @@ setting.
   transition (`hooks`, the runtime package's type, each a
   `hook/script`, `{ text }`), made as it is laid from the defining
   package's `runtime/hooks/<transition>.haicc` files; `hookOf` reads
-  the latest (a tombstone: none); its lines simple commands run as the
+  the latest (a tombstone: none), by what it is given (`readLatest`); its lines simple commands run as the
   mrepo's own requests. The runtime fires `boot` as
   it starts, then `commission` (once: the runtime starts at a deploy
   only, the deploy waiting for it), and `decommission` when a teardown
   asks, before it is stopped; the service fires `initialise`, `start`,
   `stop`, `shutdown`.
+- **The install's sources** (`sourcesOf(manifest)`, `available(folders)`,
+  `lib/sources.js`): the folders a packages manifest records
+  (`folder:<path>`), and every package they offer, `{ pkg, file }`, the
+  first folder that holds one winning; what documents the sources reads
+  them so (`mrepo-base-info`'s `extract`). The boot's own reading
+  (`mrepo-base-boot`, `fetch`) and the registry's (`mrepo-base-avro-registry`,
+  `internal/store`) stay theirs for now (`base-docs-hdlc`, `known-issues`).
 - **A layer's records** (`layer(ctx, branch)`): one JSON document a
   record, `<name>.json`, listed in the order they arrived (the commit
   chain). A layer's config, `.layer.json` (committed with it when built from
@@ -313,4 +340,4 @@ setting.
 
 ## Tests
 
-- `brittle-bare test/*.test.js` (Bare installed): the inbox on p2p-git and native git, the pass (a request taken in, refused, the mrepo's own, its number kept by name and going on after a restart, a subrequest's answer back through the inbox as its parent's continuation, the jobs' outputs drained), a request's steps, a command interpreted, the check of a request (state, internal), hooks and a script's lines, what a setup lays, flags, the log, a record; each test by its name in [test/](test/).
+- `brittle-bare test/*.test.js` (Bare installed): the inbox on p2p-git and native git, the pass (a request taken in, refused, the mrepo's own, its number kept by name and going on after a restart, a subrequest's answer back through the inbox as its parent's continuation, the jobs' outputs drained), a request's steps, a command interpreted, the check of a request (state, internal), hooks and a script's lines, what a setup lays, flags, the log, a record, the install's sources; each test by its name in [test/](test/).

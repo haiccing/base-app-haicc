@@ -81,11 +81,13 @@ mrepo's own packages: `bare
   registry through its link (`ctx.requestTypes`,
   `internal/request-type`), its answer read by a fixed reader
   (`schemaRead`).
-- **The variant at a position, an internal handler** (`ctx.variant`,
-  `internal/variant`): written into the mrepo's `avro` layer by the
-  runtime, `avro/variants/<position>.json`, `{ type }`; removed by a
-  null type. The `avro` layer is closed to requests: a deploy's link at
-  its mount point calls it (`exec.runtime.variant`, `base-docs-package`,
+- **A link's structure at its position, an internal handler**
+  (`ctx.link`, `internal/link`): written into the mrepo's `avro` layer
+  by the runtime in one commit, the variant naming `link`
+  (`avro/variants/<position>.json`, `{ type }`) and the shortcut beside
+  it (`avro/shortcuts/<position>.json`, `{ mrepo }`); both removed by a
+  null `mrepo`. The `avro` layer is closed to requests: a deploy's link
+  at its mount point calls it (`exec.runtime.link`, `base-docs-package`,
   `mrepo`, "The request realm is external facing").
 - Its unique URI, `<swarm>/<peer>`, a path, read from its identity
   topic's latest record (`/runtime/identity`, written at deploy) as it
@@ -107,7 +109,8 @@ mrepo's own packages: `bare
   (`internal/program`); `runtime/lay . <path>`: a package's runtime
   config laid into the runtime layer by the one rule a setup is laid by
   (`mrepo-base-request`, `laying`), its hooks one record: the second half of a
-  deploy, for a platform (`<path>` a package placed in the mrepo's
+  deploy, for a platform (to be removed with SPLectral's stage 1,
+  decided 2026-12-03, not built) (`<path>` a package placed in the mrepo's
   folder, by its path there). Without `service` (no `runtime/service-state` topic): no
   gate, and the runtime keeps running until stopped.
 - An mrepo by its directory (`run({ repo })`, as `ask`, `start`, `open`):
