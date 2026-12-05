@@ -3,7 +3,7 @@ import fs, { mkdtempSync, rmSync, mkdirSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { tmpdir } from 'bare-os'
 import { p2pgitBackend, openRepo, writer } from 'mycelium-git'
-import { request, internal, drain, principals, ensure, drop, post, layer, requestRecord, asked, returned, outboxOf, inboxOf, streamOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
+import { request, internal, drain, principals, ensure, drop, post, layer, requestRecord, asked, returned, outboxOf, inboxOf, streamOf, latestOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
 import { nameOf } from 'mycelium-topic-folder'
 import { execute, executed, failed, branchOf, LISTED, XPATH_LOG, XPATH_REQUEST, xpathRecordOf } from '../index.js'
 import { primitiveOf, typeOf } from 'mycelium-avro'
@@ -54,6 +54,8 @@ const actions = {
     },
     // a value of a type the mrepo does not hold (its type requested first); and a job's
     noted: async () => ({ message: 'Noted.', attachments: [{ name: 'the note', type: 'haiccing/x/note', value: { text: 'hi' } }] }),
+    // a type requested by the action itself, through the runtime's handler on its view, then read there
+    asks: async (exec) => { await exec.runtime.requestTypes(['haiccing/x/note']); return `Held: ${exec.runtime.types.type('haiccing/x/note').name}.` },
     notedLater: async (exec) => {
       if (exec.resumed) return { message: 'Noted later.', attachments: exec.resumed.attachments }
       return exec.wait(async () => ({ message: 'Done.', attachments: [{ name: 'the note', type: 'haiccing/x/note', value: { text: 'later' } }] }))
@@ -72,6 +74,9 @@ const actions = {
       await (await exec.xpath('main/*')).take(1)
       return exec.wait(async () => 'Done.')
     },
+    // a topic's latest, as an action reads it (mrepo-base-request's
+    // latestOf): through exec.xpath, the real query
+    latest: async (exec, { args: [topic] }) => { const r = await latestOf(exec, topic); return r === null ? 'None.' : `Latest: ${JSON.stringify(r.value)}.` },
     // a flat topic read logically (its variant), the latest two taken: its
     // slices as the batch flag says
     notes: async (exec) => {
@@ -80,6 +85,8 @@ const actions = {
       const slices = x.history().queries.filter(q => !q.fixes).length
       return `Latest: ${(await two[0].content()).value.n}, then ${(await two[1].content()).value.n}; ${slices} ${slices === 1 ? 'slice' : 'slices'}.`
     },
+    // the same topic read as stored, the action saying so: its files
+    stored: async (exec) => `Stored: ${(await (await exec.xpath('main/notes/*', { mode: 'physical' })).all()).map(r => r.at).join(', ')}.`,
     // the xpath layers read: not kept
     logread: async (exec) => { await (await exec.xpath('xpath/log/*')).all(); return 'Read the log.' },
     // a job that attaches; resumed with its value
@@ -97,11 +104,14 @@ const actions = {
       if (exec.resumed) return exec.resumed.status === 'failed' ? `The job failed: ${exec.resumed.message}` : `The job ended. ${exec.resumed.message}`
       return exec.wait(async () => { if (how === 'badly') throw new Error('it broke'); return 'Three files copied.' })
     }
-  }
+  },
+  // feedback as haici records it, stood in for: an entry in the log of the
+  // request it runs in
+  haici: { feedback: async (exec, { args: [text, command] }) => { exec.log('info', 'feedback', `${command}: ${text}`); return 'Recorded.' } }
 }
 const config = { uris: ['**'] }
 // (both, there: commands that pass their words on)
-const protocols = { note: { default: 'get', actions: Object.fromEntries(Object.keys(actions.note).map(a => [a, ['both', 'there', 'reads', 'passes'].includes(a) ? { ...config, command: true } : config])) } }
+const protocols = { haici: { default: 'feedback', actions: { feedback: { uris: ['**'] } } }, note: { default: 'get', actions: Object.fromEntries(Object.keys(actions.note).map(a => [a, ['both', 'there', 'reads', 'passes'].includes(a) ? { ...config, command: true } : config])) } }
 // what the mrepo holds, stood in for: nothing asked at the door, AVRO's own types by their URI
 const types = { held: ['haiccing/base-package-runtime/record', 'haiccing/base-package-runtime/request'], valid: () => ({ valid: true }), type: uri => { const t = primitiveOf(uri); if (!t) throw new Error(`type not held: ${uri}`); return t } }
 
@@ -159,7 +169,7 @@ test('failed: what stopped it said, its causes; nothing of it kept; an action th
   t.alike([r.processing.changed, r.processing.metrics.puts], [[], 1], 'nothing changed; its metrics still its own')
   t.alike((await own(ctx, 'note/quiet .')).returned.message, 'Failed, nothing of it kept.\nnothing said: note/quiet answers with what happened, in words', 'an action says what happened')
   t.alike((await own(ctx, 'note/old .')).returned.message, 'Failed, nothing of it kept.\nnot a log entry: note.old.old (what happened, said: a line)', 'a log entry is a line')
-  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, askBreak, askWait, attach, both, break, carry, garbled, get, job, later, logread, many, noted, notedLater, notes, old, passes, put, quiet, reads, relay, spoil, there, twice)', 'an action there is none of: refused')
+  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, askBreak, askWait, asks, attach, both, break, carry, garbled, get, job, later, latest, logread, many, noted, notedLater, notes, old, passes, put, quiet, reads, relay, spoil, stored, there, twice)', 'an action there is none of: refused')
 })
 
 test('from the inbox: nothing of activation, no gate for now: run, sent back', async (t) => {
@@ -171,15 +181,17 @@ test('from the inbox: nothing of activation, no gate for now: run, sent back', a
   t.alike([back.offset, back.value.command, back.value.returned.status, back.value.returned.message], [p, 'note/put a hello', 'done', 'Wrote a.txt in main.'], 'the same request back, returned')
 })
 
-test('a command run in the execution: its answer its own, the flags in force with it; a continuation', async (t) => {
+test('a command run in the execution: its answer its own, the flags in force with it; a continuation; feedback run inside it, its entry in its log', async (t) => {
   const ctx = await mrepo(t)
   await own(ctx, 'note/put a hello')
   const r = await own(ctx, 'note/both . --flags log=verbose -- note/get a')
   t.alike([r.returned.status, r.returned.message], ['done', 'Ran it. It said: Read a.txt.'])
   t.alike(lines(r), [['verbose', 'note.get.read', 'Read a.txt, 5 bytes. (N ms; 1 read)']], 'its entries under its own name, as much as the flag in force asks')
   t.alike(r.processing.continuation, { at: '.', script: 'haicc . note/get a\n' }, 'what whoever asked goes on with')
+  const fed = await own(ctx, 'note/both . note/get a --flags feedback too slow')
+  t.alike([fed.returned.message, lines(fed).filter(([, event]) => event === 'haici.feedback.feedback')], ['Ran it. It said: Recorded.', [['info', 'haici.feedback.feedback', 'note/get: too slow']]], 'feedback run inside another request: rewritten there, its entry in that request\'s log (what haici/read finds)')
   const bad = await own(ctx, 'note/both . note/get a --flags nope')
-  t.alike(bad.returned.message, 'Failed, nothing of it kept.\nnot run: no flag: nope (batch, layer, log, physical)', 'what its flags keep from being run: said, as at the door')
+  t.alike(bad.returned.message, 'Failed, nothing of it kept.\nnot run: no flag: nope (batch, feedback, help, layer, log, physical)', 'what its flags keep from being run: said, as at the door')
 })
 
 test('sent on: the command in a subrequest carrying its parent, the flags in force in its line; the principal waiting, resume false; its continuation back through the inbox: returned with the answer, the request it became linked', async (t) => {
@@ -287,6 +299,9 @@ test('a type its value needs and the mrepo does not hold: requested first (ctx.r
   await own(ctx, 'note/noted .')
   await own(ctx, 'note/passes . note/carry .')
   t.alike(asked, [[], []], 'held: none asked; a wrapper passed on: none')
+  asked.length = 0
+  const own_ = await own(ctx, 'note/asks .')
+  t.alike([asked[0], own_.returned.message], [['haiccing/x/note'], 'Held: haiccing.x.note.'], 'an action asks for a type itself (exec.runtime.requestTypes, the runtime\'s), then reads it (exec.runtime.types)')
   // in a job: requested where the job writes it
   ctx.types = types
   asked.length = 0
@@ -355,6 +370,24 @@ test('exec.xpath: a flat topic by its variant, the latest first; its slices as t
   await a.commit('Its variant', { author: AUTHOR })
   t.is((await own(ctx, 'note/notes .')).returned.message, 'Latest: 3, then 2; 1 slice.', 'the latest first; one slice, its type\'s batch')
   t.is((await own(ctx, 'note/notes . --flags batch=1')).returned.message, 'Latest: 3, then 2; 2 slices.', 'batch=1: a slice a record')
+  t.is((await own(ctx, 'note/stored .')).returned.message, 'Stored: notes/1795400000001.json, notes/1795400000002.json, notes/1795400000003.json.', 'read as stored where the action says (mode physical): the files, by their names')
+})
+
+test('latestOf in a real execution, the real query: the latest; none; a tombstone as it is; no variant refused; its folder absent, none', async (t) => {
+  const ctx = await mrepo(t)
+  const m = await ctx.writer.change('main')
+  for (const n of [1, 2]) { const offset = 1795400000000 + n; await m.put(`/notes/${offset}.json`, Buffer.from(JSON.stringify({ topic: '/main/notes', offset, headers: { valueType: 'haiccing/x/note' }, value: { n } }))) }
+  await m.put('/gone/1795400000001.json', Buffer.from(JSON.stringify({ topic: '/main/gone', offset: 1795400000001, headers: { valueType: 'haiccing/x/note' }, value: null })))
+  await m.put('/plain/1795400000001.json', Buffer.from(JSON.stringify({ value: { n: 1 } })))
+  await m.commit('Its notes', { author: AUTHOR })
+  const a = await ctx.writer.change('avro')
+  for (const v of ['notes', 'gone', 'later']) await a.put(`/variants/main/${v}.json`, Buffer.from(JSON.stringify({ type: 'haiccing/x/note/record' })))
+  await a.commit('Their variants', { author: AUTHOR })
+  const said = async topic => (await own(ctx, `note/latest . ${topic}`)).returned.message
+  t.is(await said('/main/notes'), 'Latest: {"n":2}.', 'the latest')
+  t.is(await said('/main/gone'), 'Latest: null.', 'a tombstone: as it is, its reader treats it as none')
+  t.is(await said('/main/later'), 'None.', 'its variant laid, its folder absent: none')
+  t.ok((await said('/main/plain')).includes('no topic: /main/plain (no variant there)'), 'no variant: refused, never read as a folder')
 })
 
 test('exec.xpath: none kept where there is no folder for it, or no checkpoint (git storage)', async (t) => {

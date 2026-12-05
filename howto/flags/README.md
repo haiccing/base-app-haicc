@@ -13,5 +13,10 @@ The script, [steps.haicc](steps.haicc): each line as typed after `haicc`, what i
 ## Notes
 
 - **`log`**: `info` (without it), `verbose`, `debug`. **`layer`**:
-  `main` without it. `help`, `feedback` and `container` come back with
-  the help, haici and container packages, when they are brought over.
+  `main` without it. **`help`**: the last command explained where it
+  would run, not run: where it stands and what is offered there too
+  (`help/annotate`, `haiccing/base-package-help`).
+  **`feedback`**: every word after it its text, the last command not
+  run, the text recorded where it would run, read back with
+  `haici/read` (`haiccing/base-package-haici`). `container` comes back
+  with the container package, when it is brought over.
